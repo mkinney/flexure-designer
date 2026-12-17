@@ -62,7 +62,7 @@ def test_reducer_places_all_interfaces_and_couples_real_ports(
         assert stage2.rotation_deg - stage1.rotation_deg == (180 if folded else 0)
         expected_second_arm = arm - layout.span if folded else layout.span - arm
         assert stage2.parameters["input_arm_mm"] == pytest.approx(expected_second_arm)
-        assert coupler.parameters["thickness_mm"] == 0.4
+        assert coupler.parameters["thickness_mm"] == 0.5
         assert all(m.parameters["material"] == "spring_steel" for m in comp.modules)
         assert all(m.parameters["out_of_plane_thickness_mm"] == 4 for m in comp.modules)
 
@@ -75,6 +75,16 @@ def test_reducer_places_all_interfaces_and_couples_real_ports(
         assert ports["in_s.input"] == pytest.approx(ports["coupler.guided_end"], abs=1e-10)
         lowered = lower_composition_to_model(comp)
         assert lowered.input_dof[1] == lowered.output_dof[1] == ("x", "y").index(axis)
+
+
+@pytest.mark.parametrize("coords", [_STRAIGHT, _FOLDED])
+@pytest.mark.parametrize("thickness,expected", [(0.6, 0.6), (1.0, 1.0), (0.3, 0.4)])
+def test_reducer_coupler_is_never_thinner_than_the_hinges(coords, thickness, expected):
+    """Issue #6: the coupler web follows the selected thickness, with a 0.4 mm floor."""
+    comp = _resolve(_points(coords)).build(thickness=thickness, depth=3, stroke=0.1, arm=3.0)
+    _, coupler, _ = comp.modules
+    assert coupler.instance_id == "coupler"
+    assert coupler.parameters["thickness_mm"] == expected
 
 
 @pytest.mark.parametrize("axis", ["x", "y"])

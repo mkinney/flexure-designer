@@ -29,6 +29,9 @@ _GUIDE_STAGE_HALF_WIDTH_MM = 2.0
 # Match the slot-plate fabrication defaults: 8 mm frame, 1 mm clearance,
 # and the 2 mm fallback safety allowance.
 _GUIDE_FRAME_MARGIN_MM = 11.0
+# The reducer coupler is never thinner than this, nor thinner than the
+# selected flexure thickness, so it is never the thinnest web in the part.
+_MIN_COUPLER_T_MM = 0.4
 
 
 class Point(BaseModel):
@@ -125,7 +128,7 @@ class Layout:
                 second,
                 mode="chained",
                 coupler_len_mm=self.coupler,
-                coupler_t_mm=0.4,
+                coupler_t_mm=max(_MIN_COUPLER_T_MM, thickness),
                 fold_deg=180.0 if self.folded else 0.0,
             )
             label = f"Fixed-port {'folded' if self.folded else 'straight'} two-lever reducer"
