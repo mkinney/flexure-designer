@@ -21,7 +21,8 @@ def timed(*a, **k):
 
 bt._path_report = timed
 switch = composition_from_dict(json.loads(
-    next(Path("examples").glob("plywood-bistable-switch-3mm*.json")).read_text()))
+    Path("examples/plywood-bistable-switch-3mm.flexure.json").read_text()
+)["designs"][0]["data"]["composition"])
 for name, comp in (("toggle", bt.build_bistable_toggle()), ("switch", switch)):
     for steps in (240, 600):
         spent[0] = 0.0
