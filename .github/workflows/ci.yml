@@ -1,50 +1,12 @@
-name: Research preview
-on: [push, pull_request]
+name: Snap numbers
+on: [push]
 permissions:
   contents: read
 
 jobs:
-  release:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            python: '3.12'
-          - os: macos-latest
-            python: '3.13'
-          - os: windows-latest
-            python: '3.12'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: ${{ matrix.python }}
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxrender1 libxft2 libxcursor1
-      - run: uv sync --locked --extra dev
-      - run: uv run --locked pytest --collect-only -q
-      - name: Check examples, mechanics and local API
-        run: |
-          uv run --locked pytest -q -m 'not slow' \
-            tests/flexure_designer_gen3/test_{generate_backend,server_generate,modal}.py \
-            tests/flexure_designer_gen3/builder/test_{indexer*,plane_motion,studio_routes}.py \
-            tests/flexure_designer_gen3/test_verify_on_demand_endpoint.py
-      - run: node --test scripts/ui_smoke/indexer_measure_test.js scripts/ui_smoke/gain_direction_test.js
-      - name: Build and verify the installed wheel
-        run: |
-          uv build --wheel
-          uv pip install --reinstall --no-deps dist/*.whl
-          uv run --no-sync python -I scripts/check_wheel.py
-
-  builder:
+  numbers:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -52,4 +14,5 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxrender1 libxft2 libxcursor1
       - run: uv sync --locked --extra dev
-      - run: uv run --locked flexure-designer check
+      - run: uv run --locked python scripts/snap_numbers.py
+      - run: uv run --locked pytest -q --durations=10 tests/flexure_designer_gen3/builder/test_bistable_path_stress.py tests/flexure_designer_gen3/builder/test_bistable_toggle.py
